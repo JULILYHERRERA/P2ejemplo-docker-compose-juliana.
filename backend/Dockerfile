@@ -1,11 +1,19 @@
-# for ARM:
-# FROM arm64v8/eclipse-temurin:24-jre-alpine
+# Fase de construcción (compilación)
+FROM eclipse-temurin:24-jdk-alpine as builder
+WORKDIR /app
+COPY . .
+# Instala Maven y compila el proyecto
+RUN apk add --no-cache maven && \
+    mvn clean package -DskipTests && \
+    apk del maven
 
-# for x86:
+# Fase final (ejecución)
 FROM eclipse-temurin:24-jre-alpine
-
-COPY /target/*.jar app-estudiantes.jar
-
-CMD ["java", "-jar", "app-estudiantes.jar"]
+WORKDIR /app
+# Copia solo el JAR compilado desde la fase de construcción
+COPY --from=builder /app/target/*.jar app-estudiantes.jar
 
 EXPOSE 8080
+CMD ["java", "-jar", "app-estudiantes.jar"]
+
+
